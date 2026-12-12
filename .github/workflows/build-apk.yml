@@ -23,11 +23,20 @@ jobs:
         with:
           gradle-version: 8.7
 
+      - name: Find project folder
+        id: proj
+        run: |
+          F=$(find . -name settings.gradle.kts -not -path './.git/*' | head -1)
+          echo "Found: $F"
+          echo "dir=$(dirname "$F")" >> "$GITHUB_OUTPUT"
+
       - name: Build release APK
+        working-directory: ${{ steps.proj.outputs.dir }}
         run: gradle :app:assembleRelease --stacktrace
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk TeluguTV.apk
+      - name: Copy APK
+        working-directory: ${{ steps.proj.outputs.dir }}
+        run: cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/TeluguTV.apk"
 
       - name: Upload APK as workflow artifact
         uses: actions/upload-artifact@v4
@@ -35,7 +44,7 @@ jobs:
           name: TeluguTV-apk
           path: TeluguTV.apk
 
-      - name: Publish APK as a GitHub Release (public link for the TV)
+      - name: Publish APK as a GitHub Release
         continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
